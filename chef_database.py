@@ -1,6 +1,4 @@
-import asyncio
-
-import aiosqlite
+import asyncio, aiosqlite, json
 
 DB_PATH = "chef.db"
 
@@ -33,8 +31,13 @@ async def dbcreate_tables():
 
 async def dbadd_user(user_id: int):
     async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("PRAGMA foreign_keys = ON")
         await db.execute("""
             INSERT OR IGNORE INTO users (user_id)
+            VALUES (?)
+        """, (user_id,))
+        await db.execute("""
+            INSERT OR IGNORE INTO favorites (user_id)
             VALUES (?)
         """, (user_id,))
 
@@ -62,6 +65,27 @@ async def dbget_user_language(user_id: int):
 
         return result[0] if result else "en"
 
+
+async def dbget_user_fav(user_id: int):
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            "SELECT recipes FROM favorites WHERE user_id = ?",
+            (user_id,)
+        ) as cursor:
+            row = await cursor.fetchone()
+
+        if row is None or row[0] is None:
+            return {"fav_dishes":{}}
+
+        return json.loads(row[0])
+
+async def db_update_user_fav(user_id: int, json_data: str):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            "UPDATE favorites SET recipes = ? WHERE user_id = ?",
+            (json_data,user_id)
+        )
+        await db.commit()
 
 async def main():
     await dbcreate_tables()

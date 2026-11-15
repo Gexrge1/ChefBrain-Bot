@@ -181,10 +181,12 @@ async def format_dish_ideas(dishes:list, state: FSMContext):
         """
     return text
 
-async def format_fav_dishes(state: FSMContext, page=1):
+async def format_fav_dishes(message, state: FSMContext, page=1):
+    fav = await dbget_user_fav(user_id=message.from_user.id)
+    fav_dishes = fav["fav_dishes"]
     high = 10*page
     low = high-10
-    dishes = list(itertools.islice(test_dict2.keys(),low,high))
+    dishes = list(itertools.islice(fav_dishes.keys(),low,high))
     print(dishes)
     await state.update_data(fav_dishes_page_content = dishes)
     # data = await state.get_data()
@@ -195,17 +197,17 @@ async def format_fav_dishes(state: FSMContext, page=1):
     for index,dish in enumerate(dishes,start=1):
         text += f"{html.bold(str(index))}. {dish}\n"
 
-    if len(test_dict2) < 10:
+    if len(fav_dishes) < 10:
         text += f"""
         {html.bold(t("go_back_main_menu",(await state.get_data()).get("lang", "en")))}
         """
 
-    elif len(test_dict2) > 10 and page == 1:
+    elif len(fav_dishes) > 10 and page == 1:
         text += f"""
         {html.bold(t("fav_recipes_next_page",(await state.get_data()).get("lang", "en")))}
         {html.bold(t("go_back_main_menu",(await state.get_data()).get("lang", "en")))}
         """
-    elif len(test_dict2) < 10*page:
+    elif len(fav_dishes) < 10*page:
         text += f"""
         {html.bold(t("fav_recipes_prev_page",(await state.get_data()).get("lang", "en")))}
         {html.bold(t("go_back_main_menu",(await state.get_data()).get("lang", "en")))}
@@ -342,7 +344,7 @@ async def take_custom_recipe_input(message: Message, state: FSMContext, bot: Bot
         text = await format_custom_dish_ideas(dishes,state)
         inline_message = await message.answer(text=text,
                              reply_markup=INLINE_CUSTOM_DISH_IDEAS_KEYBOARD)
-        reply_message = await message.answer(text=f"{html.bold(t("custom_recipe_numbers"))}",
+        reply_message = await message.answer(text=f"{html.bold(t("custom_recipe_numbers",(await state.get_data()).get("lang", "en")))}",
                              reply_markup=REPLY_CUSTOM_DISH_IDEAS_KEYBOARD)
         await state.set_state(RecipeFlow.waiting_for_custom_dish_idea)
 
@@ -358,20 +360,23 @@ async def take_custom_recipe_input(message: Message, state: FSMContext, bot: Bot
         await state.update_data(custom_recipe_wrong_description = custom_recipe_wrong_description)
 
 
-async def fav_dish_inline_keyboard(state: FSMContext):
+async def fav_dish_inline_keyboard(message, state: FSMContext):
     user_data = await state.get_data()
     page = user_data.get("fav_dish_page",int)
 
-    if page == 1 and len(test_dict2) > 10*page:
+    fav = await dbget_user_fav(user_id=message.from_user.id)
+    fav_dishes = fav["fav_dishes"]
+
+    if page == 1 and len(fav_dishes) > 10*page:
         buttons = {
             '➡': "fav_dish_next_page",
             '❌': "fav_dish_main_menu"
         }
-    elif page == 1 and len(test_dict2) < 10*page:
+    elif page == 1 and len(fav_dishes) < 10*page:
         buttons = {
             '❌': "fav_dish_main_menu"
         }
-    elif len(test_dict2) > 10*page:
+    elif len(fav_dishes) > 10*page:
         buttons = {
             '⬅': "fav_dish_previous_page",
             '➡': "fav_dish_next_page",
@@ -537,7 +542,7 @@ async def handle_custom_recipe_go_back(callback: CallbackQuery, state: FSMContex
     print(dishes)
     text = await format_custom_dish_ideas(dishes,state)
 
-    reply_message = await callback.message.answer(text=f"{html.bold(t("custom_recipe_numbers"))}",
+    reply_message = await callback.message.answer(text=f"{html.bold(t("custom_recipe_numbers",(await state.get_data()).get("lang", "en")))}",
                              reply_markup=REPLY_CUSTOM_DISH_IDEAS_KEYBOARD)
     await state.update_data(custom_recipe_reply_message = reply_message)
 
@@ -553,7 +558,7 @@ async def handle_fav_recipe_go_back(callback: CallbackQuery, state: FSMContext):
     await state.set_state(RecipeFlow.waiting_for_fav_dish_idea)
     page = user_data.get("fav_dish_page",int)
 
-    text = await format_fav_dishes(state,page=page)
+    text = await format_fav_dishes(callback,state,page=page)
 
     reply_message = await callback.message.answer(text=f"{html.bold(await fav_dish_reply_message(state))}",
                          reply_markup=await fav_dish_reply_keyboard(state))
@@ -562,7 +567,7 @@ async def handle_fav_recipe_go_back(callback: CallbackQuery, state: FSMContext):
 
 
     await callback.message.edit_text(text=text,
-                                     reply_markup=await fav_dish_inline_keyboard(state))
+                                     reply_markup=await fav_dish_inline_keyboard(callback,state))
 
 
 @dp.callback_query(F.data == "custom_recipes_back_to_first")
@@ -610,9 +615,15 @@ async def handle_add_fav_recipe(callback: CallbackQuery, state: FSMContext):
     user_data = await state.get_data()
 
     await state.update_data(fav_recipe_dict = {user_data.get("current_recipe_name"):user_data.get("current_recipe")})
-    global test_dict2
-    test_dict2 = {user_data.get("current_recipe_name"):user_data.get("current_recipe")}
-    print(test_dict2)
+    # global test_dict2
+    # test_dict2 = {user_data.get("current_recipe_name"):user_data.get("current_recipe")}
+    # print(test_dict2)
+    fav = await dbget_user_fav(user_id=callback.from_user.id)
+    print(fav)
+    fav["fav_dishes"][user_data.get("current_recipe_name")] = user_data.get("current_recipe")
+    print(fav)
+    json_data = json.dumps(fav)
+    await db_update_user_fav(json_data = json_data, user_id = callback.from_user.id)
 
 
 @dp.callback_query(F.data == "recipe_remove_fav")
@@ -621,7 +632,13 @@ async def handle_remove_fav_recipe(callback: CallbackQuery, state: FSMContext):
     user_data = await state.get_data()
     current_recipe = user_data.get("current_recipe_name")
 
-    test_dict2.pop(current_recipe)
+    # test_dict2.pop(current_recipe)
+    fav = await dbget_user_fav(user_id=callback.from_user.id)
+    fav_dishes = fav["fav_dishes"]
+    fav_dishes.pop(current_recipe,None)
+    json_data = json.dumps(fav)
+    await db_update_user_fav(json_data=json_data,user_id=callback.from_user.id)
+
 
 
 
@@ -633,9 +650,9 @@ async def handle_fav_dish_next_page(callback: CallbackQuery, state: FSMContext, 
 
     callback.answer()
     await state.update_data(fav_dish_page = page+1)
-    text = await format_fav_dishes(state,page=page+1)
+    text = await format_fav_dishes(callback,state,page=page+1)
     inline_message = await callback.message.edit_text(text=text,
-                                     reply_markup=await fav_dish_inline_keyboard(state))
+                                     reply_markup=await fav_dish_inline_keyboard(callback,state))
 
     await bot.delete_message(message_id=user_data.get("fav_recipe_reply_message"),
                              chat_id=callback.message.chat.id)
@@ -655,10 +672,10 @@ async def handle_fav_dish_previous_page(callback: CallbackQuery, state: FSMConte
 
     callback.answer()
     await state.update_data(fav_dish_page = page-1)
-    text = await format_fav_dishes(state,page=page-1)
+    text = await format_fav_dishes(callback,state,page=page-1)
 
     inline_message = await callback.message.edit_text(text=text,
-                                     reply_markup=await fav_dish_inline_keyboard(state))
+                                     reply_markup=await fav_dish_inline_keyboard(callback,state))
 
     await bot.delete_message(message_id=user_data.get("fav_recipe_reply_message"),
                              chat_id=callback.message.chat.id)
@@ -926,12 +943,12 @@ async def show_fav_recipes(message: Message, state: FSMContext, bot: Bot):
 
     await state.set_state(RecipeFlow.waiting_for_fav_dish_idea)
 
-    text = await format_fav_dishes(state,page=1)
+    text = await format_fav_dishes(message,state,page=1)
 
     clear_msg = await message.answer(text='thinking...',reply_markup=ReplyKeyboardRemove())
 
     inline_message = await message.answer(text=text,
-                         reply_markup=await fav_dish_inline_keyboard(state))
+                         reply_markup=await fav_dish_inline_keyboard(message,state))
 
     reply_message = await message.answer(text=f"{html.bold(await fav_dish_reply_message(state))}",
                          reply_markup=await fav_dish_reply_keyboard(state))
@@ -950,11 +967,14 @@ async def generate_show_fav_recipe(message: Message, state: FSMContext, bot: Bot
     dishes = user_data.get("fav_dishes_page_content",[])
     inline_message = user_data.get("fav_recipe_inline_message",str)
 
+    fav = await dbget_user_fav(user_id=message.from_user.id)
+    fav_dishes = fav["fav_dishes"]
+
     await state.set_state(RecipeFlow.watching_recipe)
 
     index = RANDOM_IDEAS_INDEX[str(message.text)]
-    print(test_dict2[dishes[index]])
-    recipe = str(test_dict2[dishes[index]])
+    # print(test_dict2[dishes[index]])
+    recipe = str(fav_dishes[dishes[index]])
 
     text = f"{html.bold(dishes[index])}👨‍🍳\n"
     text += recipe
