@@ -131,11 +131,39 @@ def json_completion(prompt:str, model:str = "openai/gpt-oss-20b") -> dict:
 
 async def get_dish_ideas(prev:list, state: FSMContext):
     dish_dict = json_completion(f"""
-        Return a json array of 10 dish ideas in this language: {(await state.get_data()).get("lang", "en")},
-        in the format {{dish_ideas:[string]}}.
-        Do not include {prev}.
-        Do not only generate recipes that are common in this region, make generation more unified.
-        Generate real recipes.
+    Generate exactly 10 distinct, real dish ideas.
+
+    Output language: {(await state.get_data()).get("lang","en")}
+
+    Cuisine and cultural diversity:
+    - Generate dishes from a broad range of international cuisines.
+    - Do not associate the requested output language with a particular country, region, or cuisine.
+    - Treat language purely as a translation requirement.
+    - Include a balanced mix of dishes from different culinary traditions, such as Mediterranean, East Asian, South Asian, Middle Eastern, Latin American, European, and other cuisines.
+    - Do not disproportionately favor any single cuisine or region.
+    - Avoid generating mostly dishes from one country.
+
+    Culinary quality:
+    - Every suggestion must be a recognizable, real dish with an established recipe or a well-known culinary preparation.
+    - Use ingredients and combinations that make culinary sense.
+    - Avoid random ingredient combinations, unusual substitutions, and gimmicky fusion dishes.
+    - Do not combine ingredients simply to make a dish sound creative.
+    - Prefer dishes that people could realistically prepare at home.
+
+    Variety:
+    - Include a mixture of meat, fish, vegetarian, and other appropriate dishes.
+    - Vary cooking methods, main ingredients, textures, and types of dishes.
+    - Avoid generating multiple variations of essentially the same dish.
+
+    Exclusions:
+    - Do not include these previously suggested dishes: {prev}
+    - Do not include duplicates.
+
+    Output requirements:
+    - Return valid JSON only.
+    - Use exactly this structure: {{"dish_ideas": ["dish 1", "dish 2"]}}.
+    - The array must contain exactly 10 strings.
+    - Do not include explanations, markdown, or additional properties.
     """)
     # print(dish_dict)
     dishes = dish_dict.get("dish_ideas",[])
@@ -217,19 +245,84 @@ async def generate_recipe(recipe_name:str, state: FSMContext):
 
 def custom_recipe_valid_check(user_input:str):
     answer_dict = json_completion(f"""
-    Check if the following input is a valid list of food ingredients and/or description of the dish, it can be written in English, Russian or Polish.
-    It can contain phrases like 'i want to make', but it has to be a description or ingredients for a dish.
-    Input: '{user_input}'.
-    Return a json array in the format {{answer:True/False}}.
+    Determine whether the user's input is related to cooking or food preparation.
+
+    Input: "{user_input}"
+
+    The input can be written in English, Russian, or Polish.
+
+    A valid input includes ANY of the following:
+    - A list of food ingredients.
+    - A description of a dish the user wants to prepare.
+    - A food preference, such as spicy, sweet, vegetarian, creamy, healthy, or low-calorie food.
+    - A cuisine preference, such as Italian, Japanese, Mexican, or Indian food.
+    - A cooking method, such as grilling, baking, frying, or boiling.
+    - A combination of ingredients and food preferences.
+    - A natural-language sentence expressing an intention to cook or prepare a dish.
+
+    Examples of valid inputs:
+    - "chicken, rice, tomatoes"
+    - "I want to make something spicy"
+    - "я хочу приготовить что-то острое"
+    - "хочу приготовить пасту с грибами"
+    - "chcę zrobić coś wegetariańskiego"
+    - "something sweet with apples"
+    - "a traditional Japanese dinner"
+
+    Invalid inputs include:
+    - Questions or requests unrelated to food preparation.
+    - Random words or meaningless text.
+    - Requests for programming, mathematics, general knowledge, etc.
+
+    Do not require the user to provide a complete recipe or a list of ingredients. General food preferences are sufficient.
+
+    Return JSON only in this format:
+    {{"answer": true}}
+    or
+    {{"answer": false}}
     """)
-    answer = answer_dict.get("answer",bool)
+    answer = answer_dict.get("answer",False)
     return answer
 
 async def get_custom_dish_ideas(description:str, state: FSMContext):
     dish_dict = json_completion(f"""
-    Return a json array of 5 dish ideas in this language: {(await state.get_data()).get("lang", "en")}, using this input : '{description}' as the preferences for the dish.
-    All dishes have to contain those ingredients and/or be the type of a dish that is described in input.
-    The format {{dish_ideas:[string]}}.
+    Generate exactly 5 distinct, real dish ideas based on the user's input.
+
+    Output language: {(await state.get_data()).get("lang", "en")}
+
+    User input: "{description}"
+
+    Understanding user input:
+    - Treat the user's input as the primary requirement for generating suggestions.
+    - If the input contains ingredients, every suggested dish must use all explicitly mentioned ingredients as meaningful components of the dish.
+    - If the input describes a type of food, cuisine, cooking method, or particular dish, all suggestions must match that description.
+    - If the input contains both ingredients and a dish description, satisfy both requirements.
+    - Do not ignore, replace, or arbitrarily add alternatives to the user's requested ingredients.
+    - You may add common complementary ingredients that make culinary sense.
+
+    Culinary quality:
+    - Suggest only real dishes with established recipes or recognizable culinary preparations.
+    - Use ingredients that complement each other.
+    - Avoid random, unusual, or implausible ingredient combinations.
+    - Prefer practical dishes that can realistically be prepared at home.
+    - Do not invent dishes just to satisfy the requested variety.
+
+    Variety:
+    - Generate 5 meaningfully different dishes.
+    - Vary preparation methods and combinations of ingredients where possible.
+    - Do not generate multiple variations of essentially the same dish.
+
+    Language and cuisine:
+    - Write all dish names in the requested language.
+    - Do not associate the output language with a particular country's cuisine.
+    - Choose cuisines based on the user's input, not the language.
+
+    Output requirements:
+    - Return valid JSON only.
+    - Use exactly this structure: {{"dish_ideas": ["dish 1", "dish 2"]}}.
+    - The array must contain exactly 5 strings.
+    - Do not include explanations, markdown, or additional properties.
+
     """)
     dishes = dish_dict.get("dish_ideas",[])
     return dishes
@@ -729,7 +822,7 @@ async def generate_show_suggest_recipe(message: Message, state: FSMContext, bot:
 
     index = RANDOM_IDEAS_INDEX[str(message.text)]
 
-    unformatted_recipe = (await generate_recipe(dishes[index],state)).replace("\\\n","\n")
+    unformatted_recipe = (await generate_recipe(dishes[index],state)).replace("\\n","\n")
 
     text = f"{html.bold(dishes[index])}👨‍🍳\n"
     text += unformatted_recipe
@@ -767,7 +860,7 @@ async def generate_show_custom_recipe(message: Message, state: FSMContext, bot: 
 
     index = CUSTOM_IDEAS_INDEX[str(message.text)]
 
-    unformatted_recipe = (await generate_recipe(dishes[index],state)).replace("\\\n","\n")
+    unformatted_recipe = (await generate_recipe(dishes[index],state)).replace("\\n","\n")
     text = f"{html.bold(dishes[index])}👨‍🍳\n"
     text += unformatted_recipe
     text += "\n\n"
