@@ -25,6 +25,23 @@ async def dbcreate_tables():
             )
         """)
 
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS allergies (
+                user_id INTEGER PRIMARY KEY,
+                dairy BOOLEAN NOT NULL DEFAULT FALSE,
+                eggs BOOLEAN NOT NULL DEFAULT FALSE,
+                peanuts BOOLEAN NOT NULL DEFAULT FALSE,
+                treenuts BOOLEAN NOT NULL DEFAULT FALSE,
+                wheat BOOLEAN NOT NULL DEFAULT FALSE,
+                soy BOOLEAN NOT NULL DEFAULT FALSE,
+                fish BOOLEAN NOT NULL DEFAULT FALSE,
+                shellfish BOOLEAN NOT NULL DEFAULT FALSE,
+                sesame BOOLEAN NOT NULL DEFAULT FALSE,
+
+                FOREIGN KEY (user_id) REFERENCES users(user_id)
+            )
+        """)
+
         await db.commit()
 
 

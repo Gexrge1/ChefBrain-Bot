@@ -82,12 +82,25 @@ LANGUAGE_INDEX = {
 }
 
 
+ALLERGIES_INDEX = {
+    "🐮": "dairy",
+    "🥚": "eggs",
+    "🥜": "peanuts",
+    "🌰": "treenuts",
+    "🌾": "wheat",
+    "🌱": "soy",
+    "🐟": "fish",
+    "🦞": "shellfish",
+    "🥯": "sesame",
+}
+
 MAIN_MENU_KEYBOARD = ReplyKeyboardMarkup(
     keyboard=[
     [
         KeyboardButton(text='🧠'),
         KeyboardButton(text='📝'),
         KeyboardButton(text='⭐'),
+        KeyboardButton(text='⚙'),
         KeyboardButton(text='❓')
     ]
 ],
@@ -145,6 +158,33 @@ INLINE_KEYBOARD_CUSTOM_RECIPE_MESSAGE = InlineKeyboardMarkup(
     inline_keyboard=[
         [
             InlineKeyboardButton(text="❌",callback_data="custom_recipe_message_back")
+        ]
+    ]
+)
+
+SETTINGS_REPLY_KEYBOARD = ReplyKeyboardMarkup(
+    keyboard=[
+        [
+            KeyboardButton(text='🔤'),
+            KeyboardButton(text='🤧')
+        ]
+    ],
+    resize_keyboard=True
+)
+
+
+SETTINGS_INLINE_KEYBOARD = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text='❌',callback_data="settings_go_back")
+        ]
+    ]
+)
+
+LANGUAGE_INLINE_KEYBOARD = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text='❌',callback_data="language_go_back")
         ]
     ]
 )

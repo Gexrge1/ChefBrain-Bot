@@ -62,8 +62,39 @@ TRANSLATIONS = {
                     "🧠 - generate recipe ideas\n"
                     "📝 - craft custom recipe\n"
                     "⭐ - your favorite recipes\n"
+                    "⚙ - settings\n"
                     "❓ - help"
                 ).strip(),
+
+        "settings_text": dedent(
+                    f"⚙ In settings you can specify your {html.bold("food allergies")} as well as change the {html.bold("language")} of {html.bold("Chef-Brain BOT")}\n"
+                    "🤧 - specify your allergies\n"
+                    "🔤 - change the language\n\n"
+                    "❌ - go back to the main menu"
+                ).strip(),
+
+        "allergies_text": dedent(
+                    f"🤧 In this list you can select what {html.bold("food allergies")} you have:\n"
+                    "{dairy_allergy} - Dairy🐮\n"
+                    "{eggs_allergy} - Eggs🥚\n"
+                    "{peanuts_allergy} - Peanuts🥜\n"
+                    "{treenuts_allergy} - Tree nuts🌰\n"
+                    "{wheat_allergy} - Wheat🌾\n"
+                    "{soy_allergy} - Soy🌱\n"
+                    "{fish_allergy} - Fish🐟\n"
+                    "{shellfish_allergy} - Shellfish🦞\n"
+                    "{sesame_allergy} - Sesame🥯\n\n"
+                    "❌ - return to settings"
+            ).strip(),
+
+        "change_language_text": dedent(
+            "🔤 Select new language:\n"
+            "1️⃣ - English\n"
+            "2️⃣ - Polish\n"
+            "3️⃣ - Russian\n\n"
+            "❌ - return to settings"
+            ).strip(),
+
 
             "fav_recipes_number_text": dedent(
                 "USE NUMBERS FROM 1️⃣ TO {max_number} "
@@ -135,8 +166,38 @@ TRANSLATIONS = {
                     "🧠 - сгенерировать идеи рецептов\n"
                     "📝 - создать собственный рецепт\n"
                     "⭐ - избранные рецепты\n"
+                    "⚙ - настройки\n"
                     "❓ - помощь"
                 ).strip(),
+
+        "settings_text": dedent(
+            f"⚙ В настройках вы можете указать свои {html.bold("пищевые аллергии")}, а также изменить {html.bold("язык")} {html.bold("Chef-Brain BOT")}\n"
+            "🤧 - указать аллергии\n"
+            "🔤 - изменить язык\n\n"
+            "❌ - вернуться в главное меню"
+        ).strip(),
+
+        "allergies_text": dedent(
+            f"🤧 В этом списке вы можете выбрать, на какие {html.bold("пищевые аллергии")} у вас есть:\n"
+            "{dairy_allergy} - Молочные продукты🐮\n"
+            "{eggs_allergy} - Яйца🥚\n"
+            "{peanuts_allergy} - Арахис🥜\n"
+            "{treenuts_allergy} - Орехи🌰\n"
+            "{wheat_allergy} - Пшеница🌾\n"
+            "{soy_allergy} - Соя🌱\n"
+            "{fish_allergy} - Рыба🐟\n"
+            "{shellfish_allergy} - Ракообразные и моллюски🦞\n"
+            "{sesame_allergy} - Кунжут🥯\n\n"
+            "❌ - вернуться в настройки"
+        ).strip(),
+
+        "change_language_text": dedent(
+            "🔤 Выберите новый язык:\n"
+            "1️⃣ - Английский\n"
+            "2️⃣ - Польский\n"
+            "3️⃣ - Русский\n\n"
+            "❌ - вернуться в настройки"
+        ).strip(),
 
             "fav_recipes_number_text": dedent(
                 "ИСПОЛЬЗУЙ ЦИФРЫ ОТ 1️⃣ ДО {max_number}, "
@@ -208,8 +269,38 @@ TRANSLATIONS = {
                     "🧠 - wygeneruj pomysły na przepisy\n"
                     "📝 - stwórz własny przepis\n"
                     "⭐ - ulubione przepisy\n"
+                    "⚙ - ustawienia\n"
                     "❓ - pomoc"
                 ).strip(),
+
+        "settings_text": dedent(
+            f"⚙ W ustawieniach możesz określić swoje {html.bold("alergie pokarmowe")}, a także zmienić {html.bold("język")} {html.bold("Chef-Brain BOT")}\n"
+            "🤧 - określ swoje alergie\n"
+            "🔤 - zmień język\n\n"
+            "❌ - wróć do menu głównego"
+        ).strip(),
+
+        "allergies_text": dedent(
+            f"🤧 Na tej liście możesz wybrać swoje {html.bold("alergie pokarmowe")}:\n"
+            "{dairy_allergy} - Nabiał🐮\n"
+            "{eggs_allergy} - Jajka🥚\n"
+            "{peanuts_allergy} - Orzeszki ziemne🥜\n"
+            "{treenuts_allergy} - Orzechy drzewne🌰\n"
+            "{wheat_allergy} - Pszenica🌾\n"
+            "{soy_allergy} - Soja🌱\n"
+            "{fish_allergy} - Ryby🐟\n"
+            "{shellfish_allergy} - Skorupiaki i mięczaki🦞\n"
+            "{sesame_allergy} - Sezam🥯\n\n"
+            "❌ - powrót do ustawień"
+        ).strip(),
+
+        "change_language_text": dedent(
+            "🔤 Wybierz nowy język:\n"
+            "1️⃣ - Angielski\n"
+            "2️⃣ - Polski\n"
+            "3️⃣ - Rosyjski\n\n"
+            "❌ - powrót do ustawień"
+        ).strip(),
 
             "fav_recipes_number_text": dedent(
                 "UŻYJ CYFR OD 1️⃣ DO {max_number}, "
