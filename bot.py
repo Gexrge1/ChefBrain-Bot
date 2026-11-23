@@ -6,7 +6,7 @@ from aiogram import Bot, Dispatcher, html, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import CommandStart, StateFilter
-from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
+from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove, user
 from aiogram.fsm.state import State,StatesGroup
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder,ReplyKeyboardBuilder
@@ -99,6 +99,9 @@ class RecipeFlow(StatesGroup):
     waiting_for_custom_dish_idea = State()
     waiting_for_fav_dish_idea = State()
     selecting_language = State()
+    settings = State()
+    changing_language = State()
+    selecting_allergy = State()
 
 
 
@@ -430,6 +433,30 @@ async def fav_dish_reply_message(state: FSMContext):
 
     return text
 
+
+async def allergy_check(message,allergy:str):
+    allergy_value = await dbget_user_allergie(message.from_user.id,allergy)
+    if allergy_value == 0:
+        return "❌"
+    else:
+        return "✅"
+
+
+async def allergies_text(state,callback):
+    return t("allergies_text",
+         (await state.get_data()).get("lang", "en"),
+         dairy = await allergy_check(callback,"dairy"),
+         eggs = await allergy_check(callback,"eggs"),
+         peanuts = await allergy_check(callback,"peanuts"),
+         treenuts = await allergy_check(callback,"treenuts"),
+         wheat = await allergy_check(callback,"wheat"),
+         soy = await allergy_check(callback,"soy"),
+         fish = await allergy_check(callback,"fish"),
+         shellfish = await allergy_check(callback,"shellfish"),
+         sesame = await allergy_check(callback,"sesame")
+        )
+
+
 #NOTE: inline keyboard logic
 
 @dp.callback_query(F.data == "pressed reload")
@@ -495,6 +522,25 @@ async def handle_custom_recipe_message_back(callback: CallbackQuery, bot: Bot, s
 
 
 @dp.callback_query(F.data == "faq_go_back")
+async def handle_faq_go_back(callback: CallbackQuery, bot: Bot, state: FSMContext):
+    await callback.answer(t("callback_returning_to_main_menu",(await state.get_data()).get("lang", "en")))
+
+
+    await bot.delete_message(
+            chat_id=callback.message.chat.id,
+            message_id=callback.message.message_id
+        )
+
+    await send_to_main_menu(
+        chat_id = callback.message.chat.id,
+        full_name = callback.from_user.full_name,
+        state = state,
+        bot = bot,
+        message = callback
+
+    )
+
+@dp.callback_query(F.data == "settings_go_back")
 async def handle_faq_go_back(callback: CallbackQuery, bot: Bot, state: FSMContext):
     await callback.answer(t("callback_returning_to_main_menu",(await state.get_data()).get("lang", "en")))
 
@@ -713,6 +759,80 @@ async def handle_fav_dish_main_menu(callback: CallbackQuery, bot: Bot, state: FS
     )
 
 
+@dp.callback_query(F.data == "settings_language")
+async def handle_settings_language(callback: CallbackQuery, state: FSMContext, bot: Bot):
+    await state.set_state(RecipeFlow.changing_language)
+
+    await callback.answer()
+
+    await bot.delete_message(chat_id=callback.message.chat.id,
+                             message_id=callback.message.message_id)
+
+    await callback.message.answer(text=t("change_language_text",(await state.get_data()).get("lang", "en")),reply_markup=LANGUAGE_INLINE_KEYBOARD)
+
+
+
+@dp.callback_query(F.data.in_(LANGUAGE_INLINE_KEYS))
+async def handle_settings_language_change(callback: CallbackQuery, state: FSMContext, bot: Bot):
+
+    if callback.data == "en":
+        await callback.answer(t("callback_language_change",language = "en"))
+        await dbupdate_user_language(language="en",user_id=callback.from_user.id)
+        await state.update_data(lang = "en")
+
+    elif callback.data == "pl":
+        await callback.answer(t("callback_language_change",language = "pl"))
+        await dbupdate_user_language(language="pl",user_id=callback.from_user.id)
+        await state.update_data(lang = "pl")
+
+    elif callback.data == "ru":
+        await callback.answer(t("callback_language_change",language = "ru"))
+        await dbupdate_user_language(language="ru",user_id=callback.from_user.id)
+        await state.update_data(lang = "ru")
+
+    else:
+        await callback.answer()
+        await bot.delete_message(chat_id=callback.message.chat.id,
+                             message_id=callback.message.message_id)
+        await callback.message.answer(text=t("settings_text",(await state.get_data()).get("lang", "en")),
+                         reply_markup=SETTINGS_INLINE_KEYBOARD)
+
+
+@dp.callback_query(F.data == "settings_allergies")
+async def handle_settings_allergies(callback: CallbackQuery, state: FSMContext, bot: Bot):
+    await state.set_state(RecipeFlow.selecting_allergy)
+
+    await callback.answer()
+
+    await bot.delete_message(chat_id=callback.message.chat.id,
+                             message_id=callback.message.message_id)
+
+
+    await callback.message.answer(text=await allergies_text(state,callback),
+                                  reply_markup=ALLERGIES_INLINE_KEYBOARD)
+
+
+@dp.callback_query(F.data.in_(ALLERGIES_CALLBACK_INDEX))
+async def handle_settings_allergies_change(callback: CallbackQuery, state: FSMContext, bot: Bot):
+
+    allergy = ALLERGIES_CALLBACK_INDEX.get(str(callback.data))
+
+    await callback.answer()
+    await db_toggle_allergy(callback.from_user.id,str(allergy))
+    await callback.message.edit_text(text= await allergies_text(state,callback),
+                                     reply_markup=ALLERGIES_INLINE_KEYBOARD)
+
+
+@dp.callback_query(F.data == "allergies_go_back")
+async def handle_settings_allergies_go_back(callback: CallbackQuery, state: FSMContext, bot: Bot):
+
+    await callback.answer()
+    await bot.delete_message(chat_id=callback.message.chat.id,
+                         message_id=callback.message.message_id)
+    await callback.message.answer(text=t("settings_text",(await state.get_data()).get("lang", "en")),
+                     reply_markup=SETTINGS_INLINE_KEYBOARD)
+
+
 
 #NOTE: bot commands
 
@@ -721,6 +841,8 @@ async def handle_fav_dish_main_menu(callback: CallbackQuery, bot: Bot, state: FS
 async def command_start_handler(message: Message, state: FSMContext, bot: Bot) -> None:
 
     await dbcreate_tables()
+
+    print(await dbget_user_allergie(user_id=614763170,allergy="dairy"))
 
     await ask_for_language(
         full_name = message.from_user.full_name,
@@ -750,14 +872,14 @@ async def handle_selecting_language(message: Message, state: FSMContext, bot: Bo
     await dbupdate_user_language(language=selected_language,user_id=message.from_user.id)
     await state.update_data(lang = selected_language)
 
-    if selected_language == "en":
-        text = "Language set to English... Returning to main menu"
-    elif selected_language == "pl":
-        text = "Język ustawiony na polski... Powrót do menu głównego"
-    elif selected_language == "ru":
-        text = "Язык установлен на русский... Возврат к главному меню"
+    # if selected_language == "en":
+    #     text = "Language set to English... Returning to main menu"
+    # elif selected_language == "pl":
+    #     text = "Język ustawiony na polski... Powrót do menu głównego"
+    # elif selected_language == "ru":
+    #     text = "Язык установлен на русский... Возврат к главному меню"
 
-    await message.answer(text=text)
+    # await message.answer(text=text)
 
     await send_to_main_menu(
             chat_id = message.chat.id,
@@ -920,6 +1042,31 @@ async def show_help(message: Message, state: FSMContext, bot: Bot):
 
     await message.answer(text=t("faq",(await state.get_data()).get("lang", "en")),
                          reply_markup=FAQ_KEYBOARD)
+
+    await bot.delete_message(chat_id=message.chat.id,
+                                 message_id=message.message_id)
+    await bot.delete_message(chat_id=message.chat.id,
+                                 message_id=clear_msg.message_id)
+
+
+@dp.message(F.text == '⚙', StateFilter(None))
+async def show_help(message: Message, state: FSMContext, bot: Bot):
+    user_data = await state.get_data()
+
+    old_menu_id = user_data.get("menu_message_id")
+
+    if old_menu_id:
+        try:
+            await bot.delete_message(chat_id=message.chat.id,message_id=old_menu_id)
+        except Exception:
+            pass
+
+    await state.set_state(RecipeFlow.settings)
+
+    clear_msg = await message.answer(text='thinking...',reply_markup=ReplyKeyboardRemove())
+
+    await message.answer(text=t("settings_text",(await state.get_data()).get("lang", "en")),
+                         reply_markup=SETTINGS_INLINE_KEYBOARD)
 
     await bot.delete_message(chat_id=message.chat.id,
                                  message_id=message.message_id)

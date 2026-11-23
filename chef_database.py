@@ -57,6 +57,10 @@ async def dbadd_user(user_id: int):
             INSERT OR IGNORE INTO favorites (user_id)
             VALUES (?)
         """, (user_id,))
+        await db.execute("""
+            INSERT OR IGNORE INTO allergies (user_id)
+            VALUES (?)
+        """, (user_id,))
 
         await db.commit()
 
@@ -101,6 +105,25 @@ async def db_update_user_fav(user_id: int, json_data: str):
         await db.execute(
             "UPDATE favorites SET recipes = ? WHERE user_id = ?",
             (json_data,user_id)
+        )
+        await db.commit()
+
+
+async def dbget_user_allergie(user_id: int, allergy: str):
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            f"SELECT {allergy} FROM allergies WHERE user_id = ?",
+            (user_id,)
+        ) as cursor:
+            result = await cursor.fetchone()
+
+        return result[0] if result else "False"
+
+async def db_toggle_allergy(user_id: int, allergy: str):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute(
+            f"UPDATE allergies SET {allergy} = NOT {allergy} WHERE user_id = ?",
+            (user_id,)
         )
         await db.commit()
 

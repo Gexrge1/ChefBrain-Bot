@@ -1,4 +1,5 @@
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup 
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
+from magic_filter.operations import call 
 
 INLINE_DISH_IDEAS_KEYBOARD = InlineKeyboardMarkup(
     inline_keyboard=[
@@ -82,17 +83,7 @@ LANGUAGE_INDEX = {
 }
 
 
-ALLERGIES_INDEX = {
-    "🐮": "dairy",
-    "🥚": "eggs",
-    "🥜": "peanuts",
-    "🌰": "treenuts",
-    "🌾": "wheat",
-    "🌱": "soy",
-    "🐟": "fish",
-    "🦞": "shellfish",
-    "🥯": "sesame",
-}
+
 
 MAIN_MENU_KEYBOARD = ReplyKeyboardMarkup(
     keyboard=[
@@ -162,20 +153,13 @@ INLINE_KEYBOARD_CUSTOM_RECIPE_MESSAGE = InlineKeyboardMarkup(
     ]
 )
 
-SETTINGS_REPLY_KEYBOARD = ReplyKeyboardMarkup(
-    keyboard=[
-        [
-            KeyboardButton(text='🔤'),
-            KeyboardButton(text='🤧')
-        ]
-    ],
-    resize_keyboard=True
-)
 
 
 SETTINGS_INLINE_KEYBOARD = InlineKeyboardMarkup(
     inline_keyboard=[
         [
+            InlineKeyboardButton(text='🤧',callback_data="settings_allergies"),
+            InlineKeyboardButton(text='🔤',callback_data="settings_language"),
             InlineKeyboardButton(text='❌',callback_data="settings_go_back")
         ]
     ]
@@ -184,7 +168,49 @@ SETTINGS_INLINE_KEYBOARD = InlineKeyboardMarkup(
 LANGUAGE_INLINE_KEYBOARD = InlineKeyboardMarkup(
     inline_keyboard=[
         [
-            InlineKeyboardButton(text='❌',callback_data="language_go_back")
+            InlineKeyboardButton(text='1️⃣',callback_data="en"),
+            InlineKeyboardButton(text='2️⃣',callback_data="pl"),
+            InlineKeyboardButton(text='3️⃣',callback_data="ru"),
+            InlineKeyboardButton(text='⬅',callback_data="language_go_back")
         ]
     ]
 )
+
+LANGUAGE_INLINE_KEYS = ["en","pl","ru","language_go_back"]
+
+
+ALLERGIES_INLINE_KEYBOARD = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text='🐮',callback_data="set_dairy"),
+            InlineKeyboardButton(text='🥚',callback_data="set_eggs"),
+            InlineKeyboardButton(text='🥜',callback_data="set_peanuts"),
+            InlineKeyboardButton(text='🌰',callback_data="set_treenuts"),
+            InlineKeyboardButton(text='🌾',callback_data="set_wheat"),
+        ],
+        [
+            InlineKeyboardButton(text='🌱',callback_data="set_soy"),
+            InlineKeyboardButton(text='🐟',callback_data="set_fish"),
+            InlineKeyboardButton(text='🦞',callback_data="set_shellfish"),
+            InlineKeyboardButton(text='🥯',callback_data="set_sezame"),
+            InlineKeyboardButton(text='❌',callback_data="allergies_go_back")
+        ]
+    ]
+)
+
+ALLERGIES_CALLBACK_INDEX = {
+    "set_dairy": "dairy",
+    "set_eggs": "eggs",
+    "set_peanuts": "peanuts",
+    "set_treenuts":"treenuts",
+    "set_wheat":"wheat",
+    "set_soy":"soy",
+    "set_fish":"fish",
+    "set_shellfish":"shellfish",
+    "set_sezame":"sezame"
+}
+
+
+
+
+
