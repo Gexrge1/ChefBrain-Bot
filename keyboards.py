@@ -192,7 +192,7 @@ ALLERGIES_INLINE_KEYBOARD = InlineKeyboardMarkup(
             InlineKeyboardButton(text='🌱',callback_data="set_soy"),
             InlineKeyboardButton(text='🐟',callback_data="set_fish"),
             InlineKeyboardButton(text='🦞',callback_data="set_shellfish"),
-            InlineKeyboardButton(text='🥯',callback_data="set_sezame"),
+            InlineKeyboardButton(text='🥯',callback_data="set_sesame"),
             InlineKeyboardButton(text='❌',callback_data="allergies_go_back")
         ]
     ]
@@ -207,7 +207,7 @@ ALLERGIES_CALLBACK_INDEX = {
     "set_soy":"soy",
     "set_fish":"fish",
     "set_shellfish":"shellfish",
-    "set_sezame":"sezame"
+    "set_sesame":"sesame"
 }
 
 

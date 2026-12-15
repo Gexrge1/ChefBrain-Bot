@@ -117,7 +117,7 @@ async def dbget_user_allergie(user_id: int, allergy: str):
         ) as cursor:
             result = await cursor.fetchone()
 
-        return result[0] if result else "False"
+        return result[0] if result else False
 
 async def db_toggle_allergy(user_id: int, allergy: str):
     async with aiosqlite.connect(DB_PATH) as db:

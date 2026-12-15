@@ -103,8 +103,7 @@ TRANSLATIONS = {
             ).strip(),
 
             "bad_input_text": dedent(
-                "Your input: '{user_input}' is not a valid "
-                "description of the dish or ingredients."
+            "The information you entered: '{user_input}' does not accurately describe the dish or its ingredients, or it includes foods containing allergens to which you are allergic.\nTry again👨‍🍳"
             ).strip()
     },
 
@@ -207,8 +206,7 @@ TRANSLATIONS = {
             ).strip(),
 
             "bad_input_text": dedent(
-                "Твой ввод: '{user_input}' не является корректным "
-                "описанием блюда или ингредиентов."
+                "Введенная вами информация: '{user_input}' не дает точного описания блюда или его ингредиентов либо содержит продукты, на которые у вас аллергия.\nПопробуйте еще раз👨‍🍳"
             ).strip()
     },
 
@@ -311,8 +309,7 @@ TRANSLATIONS = {
             ).strip(),
 
             "bad_input_text": dedent(
-                "Twój tekst: '{user_input}' nie jest prawidłowym "
-                "opisem dania ani składników."
+                "Wprowadzone przez Ciebie dane: '{user_input}' nie opisują dokładnie dania ani jego składników albo zawierają produkty na które jesteś uczulony.\nSpróbuj ponownie👨‍🍳"
             ).strip()
     }
 }

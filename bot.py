@@ -130,9 +130,22 @@ def text_prompt_completion(prompt:str,model:str = "openai/gpt-oss-20b") -> str:
 
 def json_completion(prompt:str, model:str = "openai/gpt-oss-20b") -> dict:
     content = completion(prompt,model)
+    print(repr(prompt))
     return json.loads(content)
 
-async def get_dish_ideas(prev:list, state: FSMContext):
+async def get_dish_ideas(prev:list, state: FSMContext,callback):
+
+    dairy = {await input_allergy_check(callback,"dairy")}
+    eggs = {await input_allergy_check(callback,"eggs")}
+    peanuts = {await input_allergy_check(callback,"peanuts")}
+    treenuts = {await input_allergy_check(callback,"treenuts")}
+    wheat = {await input_allergy_check(callback,"wheat")}
+    soy = {await input_allergy_check(callback,"soy")}
+    fish = {await input_allergy_check(callback,"fish")}
+    shellfish = {await input_allergy_check(callback,"shellfish")}
+    sesame = {await input_allergy_check(callback,"sesame")}
+
+
     dish_dict = json_completion(f"""
     Generate exactly 10 distinct, real dish ideas.
 
@@ -161,6 +174,15 @@ async def get_dish_ideas(prev:list, state: FSMContext):
     Exclusions:
     - Do not include these previously suggested dishes: {prev}
     - Do not include duplicates.
+
+    Allergy restrictions:
+    - The following values represent the user's food allergies.
+    - 1 means the user is allergic to that ingredient.
+    - 0 means the user is NOT allergic to that ingredient.
+    - Never suggest dishes containing ingredients marked with 1.
+    - Ingredients marked with 0 are allowed.
+    - If all values are 0, there are no allergy restrictions.
+    ALLERGY VALUES: dairy = {dairy}, eggs = {eggs}, peanuts = {peanuts}, treenuts = {treenuts}, shellfish = {shellfish}, soy = {soy}, dairy = {dairy}, wheat = {wheat}, fish = {fish}, sesame = {sesame}
 
     Output requirements:
     - Return valid JSON only.
@@ -248,7 +270,18 @@ async def generate_recipe(recipe_name:str, state: FSMContext):
     return unformatted_recipe
 
 
-def custom_recipe_valid_check(user_input:str):
+async def custom_recipe_valid_check(user_input:str,callback):
+
+    dairy = {await input_allergy_check(callback,"dairy")}
+    eggs = {await input_allergy_check(callback,"eggs")}
+    peanuts = {await input_allergy_check(callback,"peanuts")}
+    treenuts = {await input_allergy_check(callback,"treenuts")}
+    wheat = {await input_allergy_check(callback,"wheat")}
+    soy = {await input_allergy_check(callback,"soy")}
+    fish = {await input_allergy_check(callback,"fish")}
+    shellfish = {await input_allergy_check(callback,"shellfish")}
+    sesame = {await input_allergy_check(callback,"sesame")}
+
     answer_dict = json_completion(f"""
     Determine whether the user's input is related to cooking or food preparation.
 
@@ -280,6 +313,9 @@ def custom_recipe_valid_check(user_input:str):
     - Requests for programming, mathematics, general knowledge, etc.
 
     Do not require the user to provide a complete recipe or a list of ingredients. General food preferences are sufficient.
+
+    If the user input contains the allergies with value of 1 from this list:dairy = {dairy}, eggs = {eggs}, peanuts = {peanuts}, treenuts = {treenuts}, shellfish = {shellfish}, soy = {soy}, dairy = {dairy}, wheat = {wheat}, fish = {fish}, sesame = {sesame}
+    Return False
 
     Return JSON only in this format:
     {{"answer": true}}
@@ -341,7 +377,7 @@ async def take_custom_recipe_input(message: Message, state: FSMContext, bot: Bot
 
     user_input = str(message.text)
 
-    if custom_recipe_valid_check(user_input):
+    if await custom_recipe_valid_check(user_input,message):
 
         dishes = await get_custom_dish_ideas(user_input,state)
         text = await format_custom_dish_ideas(dishes,state)
@@ -441,6 +477,14 @@ async def allergy_check(message,allergy:str):
     else:
         return "✅"
 
+async def input_allergy_check(message,allergy:str):
+    # allergy_value = await dbget_user_allergie(message.from_user.id,allergy)
+    # if allergy_value == 0:
+    #     return False
+    # else:
+    #     return True
+    return await dbget_user_allergie(message.from_user.id, allergy)
+
 
 async def allergies_text(state,callback):
     return t("allergies_text",
@@ -465,7 +509,7 @@ async def handle_dishideas_reload(callback: CallbackQuery, state: FSMContext):
 
     user_data = await state.get_data()
 
-    dishes = await get_dish_ideas(user_data.get("used_recipes_ideas",[]),state)
+    dishes = await get_dish_ideas(user_data.get("used_recipes_ideas",[]),state,callback)
     await state.update_data(used_recipes_ideas=dishes)
 
     text = await format_dish_ideas(dishes,state)
@@ -903,7 +947,7 @@ async def show_suggest_recipe(message: Message, state: FSMContext, bot: Bot):
         except Exception:
             pass
 
-    dishes = await get_dish_ideas(user_data.get("used_recipes_ideas",[]),state)
+    dishes = await get_dish_ideas(user_data.get("used_recipes_ideas",[]),state,message)
 
     await state.update_data(used_recipes_ideas=dishes)
     await state.set_state(RecipeFlow.waiting_for_dish_idea)
