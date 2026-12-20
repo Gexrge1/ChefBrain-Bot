@@ -53,7 +53,7 @@ A Telegram bot that uses AI to suggest recipes, generate cooking instructions, a
 - [x] Reply keyboard logic for the main menu and recipes
 - [x] Generation of recipes based on user-provided input
 - [x] Favourite recipes
-- [ ] User preferences (allergies, diet, spice level)
+- [x] User preferences (allergies, diet, spice level)
 - [x] Database integration
 - [x] Multi-language support
 - [x] Bot startup information
